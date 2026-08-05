@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Esquiva a Teto</title>
+<style>
+body {
+margin: 0;
+background: #121214;
+text-align: center;
+color: #39C5BB;
+font-family: sans-serif;
+touch-action: none;
+overflow: hidden;
+}
+h1 { margin: 10px 0 5px 0; font-size: 22px; text-shadow: 0 0 8px #39C5BB; }
+p { margin: 5px 0 10px 0; font-size: 18px; color: #FFF; }
+canvas {
+background: #1c1c24;
+display: block;
+margin: 0 auto;
+border: 2px solid #39C5BB;
+box-shadow: 0 0 15px rgba(57, 197, 187, 0.4);
+border-radius: 8px;
+}
+</style>
+</head>
+<body>
+<h1>Miku vs Teto</h1>
+<p>Puntos: <span id="score">0</span></p>
+<canvas id="gameCanvas" width="340" height="480"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const scoreElement = document.getElementById("score");
+
+// Cargar imágenes de Miku y Teto
+const mikuImg = new Image();
+mikuImg.src = "https://images.wikidex.net/subimages/wikidex/c/c5/latest20230905183818%21Hatsune_Miku.png";
+
+const tetoImg = new Image();
+tetoImg.src = "https://static.wikia.nocookie.net/utau/images/2/23/Teto_2023_ver.png/revision/latest?cb=20230401140321";
+
+let player = { x: 145, y: 380, width: 50, height: 50 };
+let obstacle = { x: Math.random() * 290, y: -50, width: 50, height: 50, speed: 4 };
+let score = 0;
+let gameOver = false;
+
+// Control Táctil (Mover arrastrando el dedo)
+function handleMove(e) {
+e.preventDefault();
+const rect = canvas.getBoundingClientRect();
+let touchX, touchY;
+
+if (e.touches) {
+touchX = e.touches[0].clientX - rect.left;
+touchY = e.touches[0].clientY - rect.top;
+} else {
+touchX = e.clientX - rect.left;
+touchY = e.clientY - rect.top;
+}
+
+// Centra la imagen de Miku bajo el dedo
+player.x = touchX - player.width / 2;
+player.y = touchY - player.height / 2;
+
+// Limitar movimiento dentro de la pantalla
+if (player.x < 0) player.x = 0;
+if (player.x > canvas.width - player.width) player.x = canvas.width - player.width;
+if (player.y < 0) player.y = 0;
+if (player.y > canvas.height - player.height) player.y = canvas.height - player.height;
+}
+
+canvas.addEventListener("touchmove", handleMove, { passive: false });
+canvas.addEventListener("mousemove", handleMove);
+
+function update() {
+if (gameOver) return;
+
+obstacle.y += obstacle.speed;
+
+// Cuando Teto llega abajo
+if (obstacle.y > canvas.height) {
+obstacle.y = -obstacle.height;
+obstacle.x = Math.random() * (canvas.width - obstacle.width);
+score += 10;
+scoreElement.innerText = score;
+obstacle.speed += 0.3; // Aumenta la velocidad gradualmente
+}
+
+// Detección de Colisión
+if (player.x < obstacle.x + obstacle.width &&
+player.x + player.width > obstacle.x &&
+player.y < obstacle.y + obstacle.height &&
+player.y + player.height > obstacle.y) {
+gameOver = true;
+setTimeout(() => {
+alert("¡Te atrapó Teto! Puntuación final: " + score);
+location.reload();
+}, 10);
+}
+}
+
+function draw() {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+// Dibujar a Hatsune Miku
+ctx.drawImage(mikuImg, player.x, player.y, player.width, player.height);
+
+// Dibujar a Kasane Teto
+ctx.drawImage(tetoImg, obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+}
+
+function gameLoop() {
+update();
+draw();
+if (!gameOver) requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
